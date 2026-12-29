@@ -1,0 +1,21 @@
+{
+  "index_name": "gocker_docs",
+  "start_urls": ["https://gocker.org/docs/"],
+  "stop_urls": ["https://gocker.org/(?!(?:docs/|docs$)).*"],
+  "scrape_start_urls": false,
+  "selectors": {
+    "default": {
+      "lvl0": ".docs-title h1",
+      "lvl1": "article h2",
+      "lvl2": "article h3",
+      "lvl3": "article h4",
+      "text": "article p, article ul li, article ol li, article table tbody tr, article .code pre"
+    }
+  },
+  "selectors_exclude": [".edit", ".near"],
+  "strip_chars": " .,;:#",
+  "custom_settings": {
+    "token_separators": ["_", "-"],
+    "symbols_to_index": ["*"]
+  }
+}

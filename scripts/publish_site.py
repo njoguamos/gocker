@@ -13,6 +13,7 @@ import getpass
 import html
 import importlib.util
 import json
+import os
 import pathlib
 import re
 import select
@@ -85,18 +86,39 @@ class Pursae:
             return text
 
 
+def search_config():
+    """The browser config is made at publish time, so neither host nor key is in the repository."""
+    host = os.environ.get("TYPESENSE_HOST", "").strip()
+    key = os.environ.get("TYPESENSE_SEARCH_KEY", "").strip()
+    if not host or not key:
+        return None
+    port = os.environ.get("TYPESENSE_PORT", "443").strip() or "443"
+    protocol = os.environ.get("TYPESENSE_PROTOCOL", "https").strip() or "https"
+    collection = os.environ.get("TYPESENSE_COLLECTION", "gocker_docs").strip() or "gocker_docs"
+    config = {"host": host, "port": int(port), "protocol": protocol, "apiKey": key,
+              "collection": collection, "translations": {}}
+    return "window.GOCKER_SEARCH = " + json.dumps(config, ensure_ascii=False, indent=2) + ";\n"
+
+
 def files():
     kit, pages = [], []
     for f in sorted(SITE.rglob("*")):
         if not f.is_file() or f.name.startswith("."):
             continue
         name = f.relative_to(SITE).as_posix()
+        if name == "search-config.js":  # only the version built from the environment is published
+            continue
         if f.suffix == ".html":
             pages.append({"path": name, "html": f.read_text()})
         elif f.suffix in TEXT:
             kit.append({"path": name, "text": f.read_text()})
         else:
             kit.append({"path": name, "data": base64.b64encode(f.read_bytes()).decode()})
+    config = search_config()
+    if config is None:
+        print("Docs search is off: set TYPESENSE_HOST and TYPESENSE_SEARCH_KEY to turn it on.", flush=True)
+        config = "window.GOCKER_SEARCH = { host: '', port: 443, protocol: 'https', apiKey: '', collection: 'gocker_docs', translations: {} };\n"
+    kit.append({"path": "search-config.js", "text": config})
     return kit, pages
 
 

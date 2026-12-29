@@ -9,6 +9,28 @@ for (const box of document.querySelectorAll('.copyable')) {
   if (!text.includes('\n')) box.classList.add('one');
   box.append(b);
 }
+// Search in the docs, when a Typesense instance is configured in search-config.js.
+const search = window.GOCKER_SEARCH;
+const searchBox = document.querySelector('#searchbar');
+if (searchBox && search?.host && search?.apiKey && typeof window.docsearch === 'function') {
+  const lang = document.documentElement.lang || 'en';
+  window.docsearch({
+    container: '#searchbar',
+    typesenseCollectionName: search.collection || 'gocker_docs',
+    typesenseServerConfig: {
+      nodes: [{ host: search.host, port: search.port || 443, protocol: search.protocol || 'https' }],
+      apiKey: search.apiKey,
+    },
+    typesenseSearchParameters: {
+      filter_by: `language_tag:=${lang}`,
+      num_typos: 1,
+      per_page: 6,
+    },
+    ...(search.translations?.[lang] ? { translations: search.translations[lang] } : {}),
+  });
+} else if (searchBox) {
+  searchBox.remove();
+}
 const menu = document.querySelector('.docs-menu details');
 if (menu && matchMedia('(max-width: 800px)').matches) menu.open = false;
 const parts = new Map([...document.querySelectorAll('.docs-parts a')].map((a) => [a.hash.slice(1), a]));

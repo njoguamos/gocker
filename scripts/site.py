@@ -17,6 +17,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE, GUIDE, IMAGES = ROOT / "site", ROOT / "docs" / "guide", ROOT / "docs" / "img"
 URL, CODE = "https://gocker.org", "https://github.com/boracomet/gocker/blob/main/"
+LANG = "en"
 
 # The order of the menu: the group, and its pages with the picture on the ship.
 MENU = [
@@ -176,12 +177,13 @@ def size(file):
 def head(path, title, description, data):
     e = html.escape
     return f"""<!DOCTYPE html>
-<html lang="en">
+<html lang="{LANG}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)}</title>
 <meta name="description" content="{e(description)}">
+<meta name="docsearch:language_tag" content="{LANG}">
 <link rel="canonical" href="{URL}{path}">
 <meta property="og:type" content="{'article' if path != '/docs/' else 'website'}">
 <meta property="og:site_name" content="Gocker">
@@ -200,8 +202,10 @@ def head(path, title, description, data):
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@600;800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/typesense-docsearch-css@0.3.0">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/docs.css">
+<script src="https://cdn.jsdelivr.net/npm/typesense-docsearch.js@3.4" defer></script>
 <script type="application/ld+json">{json.dumps(data, ensure_ascii=False)}</script>
 </head>"""
 
@@ -218,6 +222,7 @@ def top(title, lead, crumb, label, paint):
       <a href="/#features">Features</a>
       <a href="/docs/" aria-current="{'page' if not crumb else 'true'}">Docs</a>
     </div>
+    <div id="searchbar" class="nav-search" role="search"></div>
     <a class="nav-gh" href="https://github.com/boracomet/gocker">GitHub</a>
   </nav>
   <div class="docs-title wrap">
@@ -252,6 +257,7 @@ FOOT = """<footer>
     <p>The mascot is an original drawing inspired by the Go gopher designed by Renée French (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Gocker is an independent, open source project (Apache 2.0) and not for profit. It is not affiliated with Docker, Inc. or the Go project.</p>
   </div>
 </footer>
+<script src="/search-config.js" defer></script>
 <script src="/site.js" defer></script>
 </body>
 </html>
@@ -284,7 +290,7 @@ def build():
         p = pages[n]
         contents = "".join(f'<li><a href="#{a}">{html.escape(t)}</a></li>' for a, t in p.contents)
         data = {"@context": "https://schema.org", "@graph": [
-            {"@type": "TechArticle", "headline": p.title, "description": p.description, "url": URL + p.path, "inLanguage": "en", "image": f"{URL}/img/share.png",
+            {"@type": "TechArticle", "headline": p.title, "description": p.description, "url": URL + p.path, "inLanguage": LANG, "image": f"{URL}/img/share.png",
              "isPartOf": {"@type": "WebSite", "name": "Gocker", "url": URL + "/"}},
             crumbs(("Gocker", "/"), ("Documentation", "/docs/"), (p.title, p.path))]}
         near = ""
@@ -310,7 +316,7 @@ def build():
         for g, names in MENU)
     files["docs/index.html"] = "\n".join([
         head("/docs/", "Gocker documentation: guides in plain words", "Install Gocker, put your first app online, connect a domain, move from Coolify, Dokploy or Kamal, and look up every setting.",
-             {"@context": "https://schema.org", "@graph": [{"@type": "CollectionPage", "name": "Gocker documentation", "url": URL + "/docs/", "inLanguage": "en"}, crumbs(("Gocker", "/"), ("Documentation", "/docs/"))]}),
+             {"@context": "https://schema.org", "@graph": [{"@type": "CollectionPage", "name": "Gocker documentation", "url": URL + "/docs/", "inLanguage": LANG}, crumbs(("Gocker", "/"), ("Documentation", "/docs/"))]}),
         top("Documentation", lead, "", SHIP[""], PAINT["Start"]),
         f'<main class="docs-start wrap" id="content">{cards}</main>', FOOT])
     return files, set().union(*(p.images for p in pages.values()))

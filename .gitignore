@@ -9,3 +9,4 @@
 .claude/
 .env
 node_modules
+/site/search-config.js

@@ -1,0 +1,39 @@
+# Rebuilds the search index of gocker.org/docs in Typesense with the DocSearch scraper.
+# Needs repository secrets TYPESENSE_API_KEY (admin), TYPESENSE_HOST, TYPESENSE_PORT and TYPESENSE_PROTOCOL.
+# Run it after publishing the site, on every release tag, or let the weekly run catch up.
+name: Docs search
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  index:
+    name: Scrape the docs into Typesense
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run the scraper
+        env:
+          TYPESENSE_API_KEY: ${{ secrets.TYPESENSE_API_KEY }}
+          TYPESENSE_HOST: ${{ secrets.TYPESENSE_HOST }}
+          TYPESENSE_PORT: ${{ secrets.TYPESENSE_PORT }}
+          TYPESENSE_PROTOCOL: ${{ secrets.TYPESENSE_PROTOCOL }}
+        run: |
+          : "${TYPESENSE_API_KEY:?Set TYPESENSE_API_KEY in the repository secrets}"
+          : "${TYPESENSE_HOST:?Set TYPESENSE_HOST in the repository secrets}"
+          docker run --rm \
+            -e TYPESENSE_API_KEY -e TYPESENSE_HOST \
+            -e TYPESENSE_PORT="${TYPESENSE_PORT:-443}" \
+            -e TYPESENSE_PROTOCOL="${TYPESENSE_PROTOCOL:-https}" \
+            -v "$PWD/scripts/docsearch.json:/tmp/docsearch.json:ro" \
+            -e CONFIG=/tmp/docsearch.json \
+            typesense/docsearch-scraper:0.12.2
